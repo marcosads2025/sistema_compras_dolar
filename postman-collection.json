@@ -1,0 +1,234 @@
+{
+	"info": {
+		"_postman_id": "cotacao-compra-collection",
+		"name": "Sistema de Cotação de Compras",
+		"description": "Coleção para testar o Sistema de Cotação de Compras - API REST",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Simular Compra (USD 50)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"valorUSD\": 50.00,\n  \"clienteId\": \"550e8400-e29b-41d4-a716-446655440001\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/compras/simular",
+					"host": ["{{baseUrl}}"],
+					"path": ["compras", "simular"]
+				},
+				"description": "Simula uma compra de USD 50 sem persistir no banco. Taxa aplicada: 5% (valor < 100 USD)"
+			},
+			"response": []
+		},
+		{
+			"name": "Simular Compra (USD 150)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"valorUSD\": 150.00,\n  \"clienteId\": \"550e8400-e29b-41d4-a716-446655440001\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/compras/simular",
+					"host": ["{{baseUrl}}"],
+					"path": ["compras", "simular"]
+				},
+				"description": "Simula uma compra de USD 150 sem persistir. Taxa aplicada: 2% (valor >= 100 USD)"
+			},
+			"response": []
+		},
+		{
+			"name": "Registrar Compra (USD 50)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"valorUSD\": 50.00,\n  \"clienteId\": \"550e8400-e29b-41d4-a716-446655440001\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/compras",
+					"host": ["{{baseUrl}}"],
+					"path": ["compras"]
+				},
+				"description": "Registra uma compra de USD 50 no banco de dados. Valida limite mensal antes de persistir."
+			},
+			"response": []
+		},
+		{
+			"name": "Registrar Compra (USD 200)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"valorUSD\": 200.00,\n  \"clienteId\": \"550e8400-e29b-41d4-a716-446655440001\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/compras",
+					"host": ["{{baseUrl}}"],
+					"path": ["compras"]
+				},
+				"description": "Registra uma compra de USD 200. Taxa aplicada: 2% (valor >= 100 USD)"
+			},
+			"response": []
+		},
+		{
+			"name": "Consultar Compras do Cliente (João)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/clientes/550e8400-e29b-41d4-a716-446655440001/compras",
+					"host": ["{{baseUrl}}"],
+					"path": ["clientes", "550e8400-e29b-41d4-a716-446655440001", "compras"]
+				},
+				"description": "Lista todas as compras do cliente João Silva"
+			},
+			"response": []
+		},
+		{
+			"name": "Consultar Compras do Cliente (Maria)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/clientes/550e8400-e29b-41d4-a716-446655440002/compras",
+					"host": ["{{baseUrl}}"],
+					"path": ["clientes", "550e8400-e29b-41d4-a716-446655440002", "compras"]
+				},
+				"description": "Lista todas as compras do cliente Maria Santos"
+			},
+			"response": []
+		},
+		{
+			"name": "Consultar Limite Mensal (João)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/clientes/550e8400-e29b-41d4-a716-446655440001/limite",
+					"host": ["{{baseUrl}}"],
+					"path": ["clientes", "550e8400-e29b-41d4-a716-446655440001", "limite"]
+				},
+				"description": "Consulta o limite mensal do cliente João Silva (total utilizado, saldo disponível, limite total)"
+			},
+			"response": []
+		},
+		{
+			"name": "Consultar Limite Mensal (Maria)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/clientes/550e8400-e29b-41d4-a716-446655440002/limite",
+					"host": ["{{baseUrl}}"],
+					"path": ["clientes", "550e8400-e29b-41d4-a716-446655440002", "limite"]
+				},
+				"description": "Consulta o limite mensal do cliente Maria Santos"
+			},
+			"response": []
+		},
+		{
+			"name": "Teste: Valor Negativo (Erro de Validação)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"valorUSD\": -10.00,\n  \"clienteId\": \"550e8400-e29b-41d4-a716-446655440001\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/compras/simular",
+					"host": ["{{baseUrl}}"],
+					"path": ["compras", "simular"]
+				},
+				"description": "Teste de validação: valor negativo deve retornar erro 400"
+			},
+			"response": []
+		},
+		{
+			"name": "Teste: Cliente Inexistente (404)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"valorUSD\": 50.00,\n  \"clienteId\": \"00000000-0000-0000-0000-000000000000\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/compras",
+					"host": ["{{baseUrl}}"],
+					"path": ["compras"]
+				},
+				"description": "Teste: cliente inexistente deve retornar erro 404"
+			},
+			"response": []
+		},
+		{
+			"name": "Teste: Valor Zero (Erro de Validação)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"valorUSD\": 0.00,\n  \"clienteId\": \"550e8400-e29b-41d4-a716-446655440001\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/compras/simular",
+					"host": ["{{baseUrl}}"],
+					"path": ["compras", "simular"]
+				},
+				"description": "Teste de validação: valor zero deve retornar erro 400"
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080",
+			"type": "string"
+		}
+	]
+}

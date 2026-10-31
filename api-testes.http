@@ -1,0 +1,97 @@
+### Sistema de Cotação de Compras - Testes REST Pilot
+### Base URL: http://localhost:8080
+
+### ============================================
+### SIMULAÇÃO DE COMPRAS (sem persistir)
+### ============================================
+
+### Simular Compra USD 50 (taxa 5%)
+POST http://localhost:8080/compras/simular
+Content-Type: application/json
+
+{
+  "valorUSD": 70.00,
+  "clienteId": "550e8400-e29b-41d4-a716-446655440001"
+}
+
+### Simular Compra USD 150 (taxa 2%)
+POST http://localhost:8080/compras/simular
+Content-Type: application/json
+
+{
+  "valorUSD": 150.00,
+  "clienteId": "550e8400-e29b-41d4-a716-446655440001"
+}
+
+### ============================================
+### REGISTRO DE COMPRAS (com persistência)
+### ============================================
+
+### Registrar Compra USD 50
+POST http://localhost:8080/compras
+Content-Type: application/json
+
+{
+  "valorUSD": 50.00,
+  "clienteId": "550e8400-e29b-41d4-a716-446655440001"
+}
+
+### Registrar Compra USD 200
+POST http://localhost:8080/compras
+Content-Type: application/json
+
+{
+  "valorUSD": 200.00,
+  "clienteId": "550e8400-e29b-41d4-a716-446655440001"
+}
+
+### ============================================
+### CONSULTAR COMPRAS POR CLIENTE
+### ============================================
+
+### Consultar Compras do Cliente João
+GET http://localhost:8080/clientes/550e8400-e29b-41d4-a716-446655440001/compras
+
+### Consultar Compras do Cliente Maria
+GET http://localhost:8080/clientes/550e8400-e29b-41d4-a716-446655440002/compras
+
+### ============================================
+### CONSULTAR LIMITE MENSAL
+### ============================================
+
+### Consultar Limite Mensal João
+GET http://localhost:8080/clientes/550e8400-e29b-41d4-a716-446655440001/limite
+
+### Consultar Limite Mensal Maria
+GET http://localhost:8080/clientes/550e8400-e29b-41d4-a716-446655440002/limite
+
+### ============================================
+### TESTES DE VALIDAÇÃO (ERROS ESPERADOS)
+### ============================================
+
+### Teste: Valor Negativo (deve retornar erro 400)
+POST http://localhost:8080/compras/simular
+Content-Type: application/json
+
+{
+  "valorUSD": -10.00,
+  "clienteId": "550e8400-e29b-41d4-a716-446655440001"
+}
+
+### Teste: Cliente Inexistente (deve retornar 404)
+POST http://localhost:8080/compras
+Content-Type: application/json
+
+{
+  "valorUSD": 50.00,
+  "clienteId": "00000000-0000-0000-0000-000000000000"
+}
+
+### Teste: Valor Zero (deve retornar erro 400)
+POST http://localhost:8080/compras/simular
+Content-Type: application/json
+
+{
+  "valorUSD": 0.00,
+  "clienteId": "550e8400-e29b-41d4-a716-446655440001"
+}
