@@ -1,51 +1,72 @@
 # Sistema de Cotação de Compras
 
-Sistema Spring Boot para cálculo de conversão de câmbio USD-BRL com taxas de serviço e tributos, integrado à API AwesomeAPI.
+API REST em Java/Spring Boot para simular e registrar compras em dólar, convertendo valores USD → BRL com a cotação do dia, taxa de serviço e tributo simulado, com limite mensal por cliente.
 
-## Tecnologias
+A cotação é obtida em tempo real da API pública [AwesomeAPI](https://economia.awesomeapi.com.br) (`GET /json/last/USD-BRL`), consumida com OpenFeign.
+
+## Stack
 
 - **Java 17**
-- **Spring Boot 3.2.5**
-- **Spring Data JPA** - Persistência de dados
-- **H2 Database** - Banco em memória
-- **Spring Validation** - Validação de entrada
-- **OpenFeign** - Cliente HTTP declarativo
-- **Lombok** - Redução de código boilerplate
-- **Maven** - Gerenciamento de dependências
+- **Spring Boot 3.2.11**
+- **Spring Data JPA** — persistência de dados
+- **H2 Database** — banco em memória (`jdbc:h2:mem:testdb`)
+- **Spring Validation** — validação de entrada
+- **OpenFeign** — cliente HTTP declarativo para a AwesomeAPI
+- **Lombok** — redução de código boilerplate
+- **Maven** — gerenciamento de dependências e build
 
-## Como Rodar
+## Como rodar
 
 ### Pré-requisitos
-- Java 17 ou superior
-- Maven 3.6+
 
-### Execução
+- Java 17 ou superior
+- Maven 3.6+ (ou use o wrapper `./mvnw`, já incluído no repositório)
+- Acesso à internet (a aplicação consulta a cotação na AwesomeAPI a cada compra)
+
+### Local
 
 ```bash
 # Clone o repositório
-git clone <link-do-repositorio>
-cd sistema_compras
+git clone https://github.com/marcosads2025/sistema_compras_dolar.git
+cd sistema_compras_dolar
 
-# Execute com Maven
+# Execute com o Maven Wrapper
 ./mvnw spring-boot:run
 
-# Ou empacote e execute
+# Ou empacote e execute o jar
 ./mvnw clean package
 java -jar target/cotacao-compra-0.0.1-SNAPSHOT.jar
 ```
 
-A aplicação iniciará na porta `8080`.
+A aplicação inicia na porta `8080`.
 
-## Acesso ao H2 Console
+### Com Docker
+
+```bash
+docker build -t cotacao-compra .
+docker run -p 8080:8080 cotacao-compra
+```
+
+> O projeto usa H2 em memória, por isso não há `docker-compose.yml` com banco de dados: os dados existem apenas enquanto a aplicação está em execução.
+
+### Console H2
 
 - URL: http://localhost:8080/h2-console
 - JDBC URL: `jdbc:h2:mem:testdb`
-- User: `sa`
-- Password: (deixar em branco)
+- Usuário: `sa`
+- Senha: (deixar em branco)
 
 ## Endpoints
 
+| Método | Endpoint | Descrição |
+| ------ | -------- | --------- |
+| POST | `/compras/simular` | Simula uma compra sem persistir no banco |
+| POST | `/compras` | Registra uma compra no banco (201 Created) |
+| GET | `/clientes/{id}/compras` | Lista todas as compras de um cliente |
+| GET | `/clientes/{id}/limite` | Consulta o limite mensal disponível do cliente |
+
 ### POST /compras/simular
+
 Simula uma compra sem persistir no banco.
 
 ```bash
@@ -58,6 +79,7 @@ curl -X POST http://localhost:8080/compras/simular \
 ```
 
 **Resposta (200 OK):**
+
 ```json
 {
   "id": null,
@@ -74,66 +96,29 @@ curl -X POST http://localhost:8080/compras/simular \
 ```
 
 ### POST /compras
-Registra uma compra no banco.
 
-```bash
-curl -X POST http://localhost:8080/compras \
-  -H "Content-Type: application/json" \
-  -d '{
-    "valorUSD": 200.00,
-    "clienteId": "550e8400-e29b-41d4-a716-446655440001"
-  }'
-```
+Registra uma compra no banco. Corpo igual ao da simulação.
 
-**Resposta (201 Created):**
-```json
-{
-  "id": "123e4567-e89b-12d3-a456-426614174000",
-  "valorUSD": 200.00,
-  "cotacaoUtilizada": 5.40,
-  "valorConvertido": 1080.00,
-  "taxaServico": 21.60,
-  "tributoSimulado": 108.00,
-  "valorFinalBRL": 1209.60,
-  "dataCotacao": "2026-10-30",
-  "dataCompra": "2026-10-30T19:30:00",
-  "clienteId": "550e8400-e29b-41d4-a716-446655440001"
-}
-```
+**Resposta (201 Created):** igual à simulação, com `id` e `dataCompra` preenchidos.
 
 ### GET /clientes/{id}/compras
-Lista todas compras de um cliente.
+
+Lista todas as compras de um cliente.
 
 ```bash
 curl http://localhost:8080/clientes/550e8400-e29b-41d4-a716-446655440001/compras
 ```
 
-**Resposta (200 OK):**
-```json
-[
-  {
-    "id": "123e4567-e89b-12d3-a456-426614174000",
-    "valorUSD": 200.00,
-    "cotacaoUtilizada": 5.40,
-    "valorConvertido": 1080.00,
-    "taxaServico": 21.60,
-    "tributoSimulado": 108.00,
-    "valorFinalBRL": 1209.60,
-    "dataCotacao": "2026-10-30",
-    "dataCompra": "2026-10-30T19:30:00",
-    "clienteId": "550e8400-e29b-41d4-a716-446655440001"
-  }
-]
-```
-
 ### GET /clientes/{id}/limite
-Consulta limite mensal disponível.
+
+Consulta o limite mensal disponível do cliente.
 
 ```bash
 curl http://localhost:8080/clientes/550e8400-e29b-41d4-a716-446655440001/limite
 ```
 
 **Resposta (200 OK):**
+
 ```json
 {
   "totalUtilizado": 1209.60,
@@ -142,94 +127,102 @@ curl http://localhost:8080/clientes/550e8400-e29b-41d4-a716-446655440001/limite
 }
 ```
 
-## Regras de Negócio Implementadas
+## Regras de negócio
 
-### RN02: Conversão de Câmbio
+### Conversão de câmbio
+
 ```
 valorConvertido = valorUSD × cotacao
 ```
 
-### RN03: Taxa de Serviço Progressiva
-- Compras < 100 USD: taxa de 5% sobre valorConvertido
-- Compras ≥ 100 USD: taxa de 2% sobre valorConvertido
+### Taxa de serviço progressiva
 
-### RN04: Tributo Simulado
+- Compras < 100 USD: taxa de 5% sobre o valor convertido
+- Compras ≥ 100 USD: taxa de 2% sobre o valor convertido
+
+### Tributo simulado
+
 ```
-tributo = 10% sobre valorConvertido
+tributo = 10% sobre o valor convertido
 ```
 
-### RN05: Valor Final
+### Valor final
+
 ```
 valorFinal = valorConvertido + taxaServico + tributoSimulado
 ```
 
-### RN06: Limite Mensal
-- Limite: R$ 10.000,00 por cliente por mês
-- Soma das compras do mês + nova compra ≤ R$ 10.000,00
-- Se excedido, lança `LimiteMensalExcedidoException` (422)
+### Limite mensal
 
-## Exemplo de Cálculo
+- Limite de R$ 10.000,00 por cliente por mês
+- Soma das compras do mês + nova compra ≤ R$ 10.000,00
+- Se excedido, a API retorna `422` (`LimiteMensalExcedidoException`)
+
+## Exemplo de cálculo
 
 **Entrada:** US$ 200,00 | Cotação: 5,40
 
-**Cálculo:**
-1. **Conversão (RN02):** 200 × 5,40 = R$ 1.080,00
-2. **Taxa (RN03):** 200 ≥ 100 → 2% de 1.080 = R$ 21,60
-3. **Tributo (RN04):** 10% de 1.080 = R$ 108,00
-4. **Final (RN05):** 1.080 + 21,60 + 108 = R$ 1.209,60
+1. **Conversão:** 200 × 5,40 = R$ 1.080,00
+2. **Taxa:** 200 ≥ 100 → 2% de 1.080 = R$ 21,60
+3. **Tributo:** 10% de 1.080 = R$ 108,00
+4. **Final:** 1.080 + 21,60 + 108 = R$ 1.209,60
 
-**Resultado:** R$ 1.209,60
+## Clientes de teste
 
-## Clientes de Teste
-
-O sistema inicia com 2 clientes pré-cadastrados:
+O sistema inicia com 2 clientes pré-cadastrados (via `src/main/resources/data.sql`):
 
 | ID | Nome | Email |
 |----|------|-------|
 | 550e8400-e29b-41d4-a716-446655440001 | João Silva | joao.silva@email.com |
 | 550e8400-e29b-41d4-a716-446655440002 | Maria Santos | maria.santos@email.com |
 
-## Tratamento de Erros
+## Tratamento de erros
 
 | Status HTTP | Causa | Exceção |
 |-------------|-------|---------|
-| 400 | Validação @Valid falhou | MethodArgumentNotValidException |
+| 400 | Validação `@Valid` falhou | MethodArgumentNotValidException |
 | 404 | Cliente não encontrado | ClienteNaoEncontradoException |
 | 422 | Limite mensal excedido | LimiteMensalExcedidoException |
 | 422 | Cotação inválida | CotacaoInvalidaException |
 | 503 | API AwesomeAPI indisponível | CotacaoIndisponivelException |
-| 504 | Timeout Feign | FeignException (status -1) |
+| 504 | Timeout do Feign | FeignException |
 
-## Estrutura do Projeto
+## Testes
+
+```bash
+./mvnw test
+```
+
+Hoje o projeto conta apenas com o teste padrão gerado pelo Spring Initializr:
+
+- `SistemaComprasApplicationTests` (`src/test/java/com/aula/pos/sistema_compras/`) — `contextLoads()`, que verifica se o contexto da aplicação sobe.
+
+Não há testes de controller, service ou integração. Ampliar a cobertura de testes é um dos próximos passos do projeto.
+
+## Documentação complementar
+
+- [`DOCUMENTACAO.md`](DOCUMENTACAO.md) — documentação detalhada do projeto
+- [`postman-collection.json`](postman-collection.json) — coleção do Postman com as requisições da API
+- [`api-testes.http`](api-testes.http) — requisições prontas para executar no VS Code (extensão REST Client) ou no IntelliJ
+
+## Estrutura do projeto
 
 ```
-br.edu.posback.cotacaocompra/
-├── controller/     # REST Controllers
-├── service/        # Regras de negócio
-├── repository/     # Acesso a dados (JPA)
-├── entity/         # Entidades JPA
+src/main/java/br/edu/posback/cotacaocompra/
+├── controller/     # REST Controllers (ClienteController, CompraController)
+├── service/        # Regras de negócio (CompraService, CotacaoService)
+├── repository/     # Acesso a dados com Spring Data JPA
+├── entity/         # Entidades JPA (Cliente, Compra)
 ├── dto/            # Data Transfer Objects
-├── client/         # Clientes Feign
-├── exception/      # Exceções customizadas
-└── config/         # Configurações adicionais
+├── client/         # Cliente Feign da AwesomeAPI
+├── exception/      # Exceções customizadas e GlobalExceptionHandler
+└── config/         # Configuração do Feign
 ```
 
-## Próximos Passos
+## Integração contínua
 
-1. **Subir no GitHub**
-   ```bash
-   git init
-   git add .
-   git commit -m "Implementação do sistema de cotação de compras"
-   git branch -M main
-   git remote add origin <link-do-repositorio>
-   git push -u origin main
-   ```
-
-2. **Enviar e-mail conforme enunciado**
-   - Assunto: Entrega do Sistema de Cotação de Compras
-   - Conteúdo: Link do repositório + instruções de execução
+O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) executa `mvn -B test` com JDK 17 a cada push e pull request para a branch `main`.
 
 ## Licença
 
-Este projeto foi desenvolvido para fins acadêmicos.
+Projeto desenvolvido para fins acadêmicos.
